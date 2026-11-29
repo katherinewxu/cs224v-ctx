@@ -1,4 +1,4 @@
-# Progress update, week 5 (Nov 20-28)
+# Progress update, week 5 (Nov 20-29)
 
 **Project:** Context Management for Ultra-Long-Horizon Agents. Katherine Xu, Karen Vo; mentor Yucheng Jiang.
 **Question:** on a 100-round task where forgetting is costly, does a harness with structured external
@@ -43,18 +43,21 @@ Three seeds per arm at 100x32:
 | prototype | 194 | 0.048 | 2 | 23.8M | 216 min |
 | plain Codex | 205 | 0.055 | 18 | 12.0M | 100 min |
 
+**Seed 1 (Nov 28-29):** prototype 201 hits, 0.033, 0 repeats, 22.7M tokens, 203 min; plain Codex 211
+hits, 0.033, 66 repeats, 12.7M tokens, 106 min. Isolation audit clean (6 flags, all false positives).
+
 Both agents now submit distinct modules and rebuild them every checkpoint (no more gaming), but both
 score about half of the simple neighbour-grouping strategy.
 
 ### 4. Diagnosis: memory or reasoning? (Nov 23, no model calls)
-Checked every module member (8 runs) against the truth and against the agent's own files at the moment
+Checked every module member (8 runs; seed 1 added Nov 29) against the truth and against the agent's own files at the moment
 it submitted (`ours/diagnose_modules.py`):
-- **The agents had the facts.** In 7 of 8 runs, every wrong member's correct score was already in the
+- **The agents had the facts.** In 9 of 10 runs, every wrong member's correct score was already in the
   agent's files.
 - **They chose badly.** Most wrong members were newly tested genes the agent knew were not hits (55 of
   83 for the prototype, 90 of 132 for plain Codex).
-- **Same data, simple rule, 2x the score:** neighbour grouping on exactly each agent's own data scores
-  0.095 / 0.100 vs the agents' 0.048 / 0.055.
+- **Same data, simple rule, 1.5-2x the score:** neighbour grouping on exactly each agent's own data scores
+  0.095 / 0.100 vs the agents' 0.048 / 0.055 (seed 0) and 0.048 / 0.055 vs 0.033 / 0.033 (seed 1).
 - **After compaction** (`ours/compaction_analysis.py`), the prototype re-read its memory files after 666
   of 668 compactions (median 2 tool calls later); plain Codex after 68-98%.
 
@@ -63,8 +66,8 @@ it submitted (`ours/diagnose_modules.py`):
   compaction) mostly disappears when comparing rounds from the same stage of the run; no run is
   significant (best p = 0.08). Repeats build up steadily instead (e.g. 0, 0, 7, 50, ..., 365 per 10
   rounds): forgetting is cumulative. (`ours/compaction_confound.py`)
-- **The prototype's hit advantage is small and uncertain.** Over 4 runs per arm: 206 vs 192 mean hits
-  (+8%), at 2.0x tokens and 2.1x wall time; ranges overlap, permutation p = 0.07 (one-sided).
+- **No clear hit advantage.** Over 4 runs per arm: 206 vs 192 mean hits (+8%, p = 0.07). With seed 1
+  (5 runs per arm): 205 vs 196 (+5%), permutation p = 0.11 one-sided, at 1.9x tokens and 2.1x wall time.
 
 ### 6. Strategy-hint ablation (Nov 28)
 Told both agents the neighbour-grouping strategy in their instructions (one run each):
@@ -87,10 +90,11 @@ Told both agents the neighbour-grouping strategy in their instructions (one run 
    strategies are cheap checks.
 3. **Supported:** the bottleneck has moved from memory to reasoning: both agents had the facts but
    group genes worse than a two-line rule, and stating the rule doesn't fix it.
-4. **Weak:** the prototype finds somewhat more hits, at about 2x the cost.
+4. **Firm on cost, no effect on hits:** the prototype costs about 2x tokens and time; hits are not
+   clearly different (+5%, p = 0.11 over 5 runs per arm).
 
 ## In progress / next
-- **Seed 1 of the final-rules runs** is running on Katherine's account (done Nov 28 night).
+- **Seed 1 of the final-rules runs:** done Nov 28 night; added above and to the poster.
 - **Seed 2:** Karen, on their account if they have quota (`SEEDS=2 nohup ours/run_v3_s12.sh ...`), else
   after the Dec 4 reset for the paper.
 - **Poster session Wed Dec 2:** fill in seed 1, finalize, print; 60-second talk.

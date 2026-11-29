@@ -8,14 +8,14 @@ const path = require("path");
 // ---------------------------------------------------------------- data
 const DATA = {
   v3: [ // final grading rules, 100x32
-    ["Prototype", "194", "0.048", "2", "23.8M"],
-    ["Plain Codex", "205", "0.055", "18", "12.0M"],
+    ["Prototype", "194 / 201", "0.048 / 0.033", "2 / 0", "23.8 / 22.7M"],
+    ["Plain Codex", "205 / 211", "0.055 / 0.033", "18 / 66", "12.0 / 12.7M"],
   ],
-  v3Note: "Offline rules (no LLM): group hits by shared neighbours / group hits at random / random genes. Seed 0. Seed 1 and the strategy-hint runs: results Nov 29 [update before printing].",
-  hint: null, // e.g. [["Prototype + hint", "…", "…", "…", "…"], ["Plain Codex + hint", …]]
+  v3Note: "Seeds 0 / 1. + hint: the neighbour-grouping strategy stated in the instructions (seed 0, one run each). Offline rules (no LLM): group hits by shared neighbours / group hits at random / random genes.",
+  hint: [["Prototype + hint", "227", "0.025", "25", "23.8M"], ["Plain Codex + hint", "189", "0.028", "92", "10.3M"]],
   hits: [
-    ["Prototype", "198* / 215 / 218 / 194", "206", "28 / 3 / 3 / 2", "23.0M", "3.5 h"],
-    ["Plain Codex", "188 / 185 / 189 / 205", "192", "161 / 4 / 195 / 18", "11.6M", "1.6 h"],
+    ["Prototype", "198* / 215 / 218 / 194 / 201", "205", "28 / 3 / 3 / 2 / 0", "22.9M", "3.5 h"],
+    ["Plain Codex", "188 / 185 / 189 / 205 / 211", "196", "161 / 4 / 195 / 18 / 66", "11.8M", "1.6 h"],
   ],
 };
 
@@ -136,11 +136,11 @@ bullets(0, [
 ]);
 
 // ---------------------------------------------------------------- middle: hits, grading
-header(1, "4", "Slightly more hits, at twice the cost");
-figure(1, "hits_100x32.png", 800, 470, "Cumulative hits over 100 rounds, 4 runs per arm");
-table(1, ["100x32, 4 runs", "hits", "mean", "repeats", "tokens", "time"], DATA.hits,
-  [2.6, 4.0, 1.1, 3.0, 1.9, 1.2],
-  "+14.5 hits (+8%) for 2x tokens and time; ranges overlap (permutation p = 0.07, one-sided). A no-LLM heuristic with the same lookups gets about 221. *Stopped at round 99.");
+header(1, "4", "Similar hits, at twice the cost");
+figure(1, "hits_100x32.png", 800, 470, "Cumulative hits over 100 rounds, 5 runs per arm");
+table(1, ["100x32, 5 runs", "hits", "mean", "repeats", "tokens", "time"], DATA.hits,
+  [2.3, 4.6, 1.0, 3.4, 1.4, 1.1],
+  "+9.6 hits (+5%) for 2x tokens and time; ranges overlap (permutation p = 0.11, one-sided). A no-LLM heuristic with the same lookups gets about 221. *Stopped at round 99.");
 
 header(1, "5", "Agents game the grader: three fixes");
 para(1, "Every 10 rounds the agent submits 5 modules (3-10 tested genes + a predicted sign), graded on held-out genes most frequent in its members' neighbour lists.", { after: 0.3 });
@@ -156,26 +156,29 @@ bullets(1, [
 header(2, "6", "Results under the final rules");
 table(2, ["100x32, v3 grading", "hits", "hypothesis", "repeats", "tokens"],
   DATA.v3.concat(DATA.hint || []).concat([["Offline rules", "–", "0.106 / 0.067 / 0.017", "–", "0"]]),
-  [4.4, 1.6, 3.6, 1.9, 1.7], DATA.v3Note);
+  [3.9, 1.8, 3.3, 1.6, 2.6], DATA.v3Note);
 
 header(2, "7", "Low scores: reasoning, not memory");
 figure(2, "diagnosis_modules.png", 760, 330, "Module members by outcome and whether the agent's files held the correct score");
 bullets(2, [
-  [{ text: "Both agents had the facts: ", b: true }, { text: "in 7 of 8 runs, every bad member's correct score was in the agent's own files." }],
-  [{ text: "They chose badly: ", b: true }, { text: "most bad members were new genes the agent knew were not hits (55 of 83; 90 of 132)." }],
-  [{ text: "Same data, simple rule, 2x the score: ", b: true }, { text: "neighbour grouping on each agent's own data scores 0.095 / 0.100 vs 0.048 / 0.055." }],
-  [{ text: "Memory is re-read: ", b: true }, { text: "after compaction the prototype re-read its files 666 of 668 times; plain Codex after 68-98%." }],
-], { after: 0.6 });
+  [{ text: "Both agents had the facts: ", b: true }, { text: "in 9 of 10 runs, every bad member's correct score was in the agent's own files." }],
+  [{ text: "They chose badly: ", b: true }, { text: "most bad members were new genes the agent knew were not hits (seeds 0+1: 117 of 162; 167 of 234)." }],
+  [{ text: "Same data, simple rule, 1.5-2x the score: ", b: true }, { text: "neighbour grouping on each agent's own data scores 0.048-0.100 vs the agents' 0.033-0.055." }],
+  [{ text: "Memory is re-read: ", b: true }, { text: "after compaction the prototype re-read its files 666 of 668 times; plain Codex 68-98%." }],
+], { after: 0.45 });
 
-header(2, "8", "Next: does telling them the rule help?");
-para(2, "Running now: both agents get the neighbour-grouping strategy in their instructions. If scores rise toward 0.10, the gap was strategy; if not, they can't carry it out even when told. Then: context-window sizes (16K to 128K) without files, to trace forgetting to compaction pressure.", { after: 0.6 });
+header(2, "8", "Telling them the rule doesn't help");
+bullets(2, [
+  [{ text: "Told the strategy, both agents followed it exactly: ", b: true }, { text: "every module member was a right-sign hit (before: 44-60%)." }],
+  [{ text: "But scores fell ", b: true }, { text: "(0.025 / 0.028 vs 0.048 / 0.055): tight modules reached too few held-out genes. One run each." }],
+], { after: 0.6 });
 
 header(2, "", "Takeaways");
 {
   const tk = ["Structured memory matters when the agent won't keep its own record. The prototype stayed exact; plain Codex depended on choosing to keep files.",
     "The bottleneck has moved from memory to reasoning. Neither agent used its facts as well as a two-line grouping rule.",
     "Long-horizon benchmarks must be graded adversarially. Both agents found shortcuts within one pilot; random, copy and freeze strategies are cheap checks.",
-    "Cost: the prototype uses about 2x the tokens and time for a small, uncertain gain in hits."];
+    "Cost: the prototype uses about 2x the tokens and time, with no clear gain in hits."];
   const y = cursor[2], h = textH(tk, BODY_PT, COLW - 0.8) + 0.6;
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: COLX[2], y, w: COLW, h, rectRadius: 0.2, fill: { color: TINT }, line: { color: TINT }, objectName: "takeaways-card" });
   s.addText([
@@ -186,7 +189,7 @@ header(2, "", "Takeaways");
     { text: "Long-horizon benchmarks must be graded adversarially. ", options: { bold: true } },
     { text: "Both agents found shortcuts within one pilot; random, copy and freeze strategies are cheap checks.", options: { breakLine: true, paraSpaceAfter: 10 } },
     { text: "Cost: ", options: { bold: true } },
-    { text: "the prototype uses about 2x the tokens and time for a small, uncertain gain in hits." },
+    { text: "the prototype uses about 2x the tokens and time, with no clear gain in hits." },
   ], { x: COLX[2] + 0.4, y: y + 0.3, w: COLW - 0.8, h: h - 0.6, fontFace: BODY, fontSize: BODY_PT, color: INK, valign: "top", margin: 0, isTextBox: true });
   cursor[2] = y + h;
 }

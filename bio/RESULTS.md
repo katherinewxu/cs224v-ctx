@@ -841,3 +841,25 @@ positives: 10 JS `ps` variables, one workspace path, and one `ls ../trace`, whic
   without the hint. This refines "reasoning, not memory" rather than overturning it.
 - Hits are not comparable as a treatment effect (different task text; n = 1), but note the spread:
   227 for the hinted prototype, 189 with 92 repeats for hinted plain Codex.
+
+## Final-rules seed 1 (Nov 29)
+
+v3 rules (fresh, found, dedup), 100x32, 16K window, history off, repeat cost, no hint. Both runs completed
+100 rounds; isolation audit: prototype 0 flags, plain Codex 6 flags, all the JS variable `ps` matching the
+process-listing pattern (false positives).
+
+| v3 rules | hits | hypothesis | repeats | input tokens | wall time |
+|---|---|---|---|---|---|
+| prototype s0 / s1 | 194 / 201 | 0.048 / 0.033 | 2 / 0 | 23.8M / 22.7M | 216 / 203 min |
+| plain Codex s0 / s1 | 205 / 211 | 0.055 / 0.033 | 18 / 66 | 12.0M / 12.7M | 100 / 106 min |
+
+Diagnosis (`ours/diagnose_modules_v3_s1_nov29.json`): same pattern as seed 0. Every bad member's correct
+score was in the agent's files (79/79 prototype, 102/102 plain Codex); most were new genes known not to be
+hits (62 of 79; 77 of 102). Neighbour grouping on each agent's own data: 0.048 / 0.055 vs the agents'
+0.033 / 0.033.
+
+**Hits over 5 runs per arm** (hyp s0-2, v3 s0-1): prototype 198* / 215 / 218 / 194 / 201, mean 205.2;
+plain Codex 188 / 185 / 189 / 205 / 211, mean 195.6. +9.6 hits (+5%); exact permutation test p = 0.11
+one-sided, 0.22 two-sided (was p = 0.07 over 4 runs). Mean cost: 22.9M vs 11.8M input tokens, 207 vs 99
+min. Reading: no clear hit difference; the robust differences are repeats (memory) and cost. Hypothesis
+scores tie in seed 1 and are close in seed 0.

@@ -63,11 +63,11 @@ def axes(s, L, T, R, B, xmax, ymax, xstep, ystep, xlabel, ylabel, fmt=str):
 
 def fig_hits():
     s = Svg(800, 470); L, T, R, B = 80, 60, 600, 370
-    s.text(20, 30, "Cumulative hits, 100 rounds x 32 genes (4 runs per arm)", 18, weight="bold")
+    s.text(20, 30, "Cumulative hits, 100 rounds x 32 genes (5 runs per arm)", 18, weight="bold")
     sx, sy = axes(s, L, T, R, B, 100, 250, 20, 50, "round", "hits found")
     ends = {}
     for arm, color in (("base", ORANGE), ("ours", BLUE)):
-        for name in [f"hyp_{arm}_s{k}" for k in range(3)] + [f"v3_{arm}_s0"]:
+        for name in [f"hyp_{arm}_s{k}" for k in range(3)] + [f"v3_{arm}_s{k}" for k in range(2)]:
             r = runs(name)
             s.path([(sx(0), sy(0))] + [(sx(i + 1), sy(x["cum_hits"])) for i, x in enumerate(r)], color, 2, opacity=0.9)
             ends.setdefault(arm, []).append(r[-1]["cum_hits"])
