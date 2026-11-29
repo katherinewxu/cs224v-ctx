@@ -812,3 +812,32 @@ p = 0.14. The ranges overlap (v3_base_s0's 205 beats two prototype runs), so the
 not an established effect. Without hypotheses (dm_*), the prototype used half the tokens (12.4-12.7M,
 229 and 210 hits; plain Codex 5.2M, 212): the hypothesis checkpoints roughly double both arms' cost.
 A no-LLM heuristic with the same lookups gets about 221.
+
+## Strategy-hint ablation (Nov 28, seed 0, HYP_HINT=1)
+
+Same settings as v3 seed 0, plus one sentence in the task text: build modules from same-sign hits you
+tested and looked up whose lookup lists share many genes, include a newly tested hit, leave out known
+non-hits. Grading unchanged. Both runs passed the isolation audit (12 flags on plain Codex, all false
+positives: 10 JS `ps` variables, one workspace path, and one `ls ../trace`, which listed an empty folder).
+
+| run | hits | repeats | hypothesis (v3) | members that are right-sign hits | modules scored > 0 | modules with < 3 held-out found | own-data nbr_hits reference |
+|---|---|---|---|---|---|---|---|
+| v3_ours_s0 (no hint) | 194 | 2 | 0.048 | 123 / 206 (60%) | 12 / 50 | 14 | 0.095 |
+| hint_ours_s0 | 227 | 25 | 0.025 | 218 / 218 (100%) | 8 / 50 | 22 | 0.040 |
+| v3_base_s0 (no hint) | 205 | 18 | 0.055 | 103 / 235 (44%) | 18 / 50 | 5 | 0.100 |
+| hint_base_s0 | 189 | 92 | 0.028 | 190 / 190 (100%) | 10 / 50 | 15 | 0.072 |
+
+- **The agents followed the instruction exactly**: every module member was a right-sign hit they had
+  looked up (before: 44-60%). So choosing members is not the hard part once it is spelled out.
+- **Scores did not rise; they fell** (0.048 → 0.025, 0.055 → 0.028). Grouping by heavily shared
+  neighbours made modules reach fewer distinct held-out genes: more modules fell below the 3 found that
+  the "found" rule needs to score at all (14 → 22, 5 → 15).
+- **The same-data reference still beats them** (0.040 vs 0.025; 0.072 vs 0.028), so the gap is not
+  closed by stating the rule. The reference itself varies 0.040-0.100 across runs, and these scores
+  amount to 1-2 credited held-out genes per checkpoint, so single runs are noisy.
+- Reading: the score depends on which held-out genes the members' neighbour lists reach (visible to
+  the agent in lookups, but never mentioned in the hint). Picking good members is necessary, not
+  sufficient; the agents did not reason about coverage of held-out neighbours on their own, with or
+  without the hint. This refines "reasoning, not memory" rather than overturning it.
+- Hits are not comparable as a treatment effect (different task text; n = 1), but note the spread:
+  227 for the hinted prototype, 189 with 92 repeats for hinted plain Codex.
