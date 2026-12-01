@@ -863,3 +863,38 @@ plain Codex 188 / 185 / 189 / 205 / 211, mean 195.6. +9.6 hits (+5%); exact perm
 one-sided, 0.22 two-sided (was p = 0.07 over 4 runs). Mean cost: 22.9M vs 11.8M input tokens, 207 vs 99
 min. Reading: no clear hit difference; the robust differences are repeats (memory) and cost. Hypothesis
 scores tie in seed 1 and are close in seed 0.
+
+## Why the prototype costs 2x and finds no more hits (Nov 30, traces, no model calls)
+
+**Cost.** Each model request is about the same size in both arms (12.9K vs 12.0K input tokens, both near the
+16K window); the prototype makes more of them: ~16 trace requests per round vs ~10, plus ~2.2 compaction
+requests per round (plain Codex's compaction is server-side). Requests per round by purpose
+(`ours/request_kinds.py`; v3 s0 / s1):
+
+| per round | prototype | plain Codex |
+|---|---|---|
+| task calls (propose, lookup, end_round, ...) | 4.8 / 4.9 | 4.3 / 4.3 |
+| write memory or notes | 3.6 / 3.6 | 0.9 / 0.5 |
+| look around (ls / head / tail / cat) | 2.6 / 2.1 | 1.1 / 1.3 |
+| analyse / compute | 4.1 / 3.9 | 2.7 / 3.5 |
+| no tool call | 1.0 / 1.0 | 1.0 / 1.0 |
+
+Qualitatively (round 50 of seed 1): the prototype appends every result and lookup to typed files
+(`data_structures/results.jsonl`, `lookups.jsonl`, `held_out.jsonl`), one request each, and after each
+compaction lists and re-reads those files before acting. That bookkeeping fills the window faster, so it
+also compacts more (220 vs 136 per run). Plain Codex dumps each round's raw tool output to one file in the
+same request as `end_round`, and when it needs history it re-parses all those files in one script.
+
+**Hits.** Per gene actually tested, both arms pick hits at the same rate (prototype 1026 / 15884 = 6.46%,
+plain Codex 978 / 15519 = 6.30%, 5 runs each). Plain Codex lost 89 slots per run to repeats on average,
+worth ~5.6 hits; that accounts for most of the 9.6-hit gap. Choosing genes is done by the same model from
+the same information (both have an exact or near-exact tested set and all lookups), so the memory design
+changes bookkeeping, not decisions.
+
+**Isolation gap found (no effect on results).** The audit checks paths outside the workspace by pattern
+but not `/tmp`. Agents in 12 runs wrote scratch files to `/tmp`, and some later runs listed `/tmp` and read
+files left by earlier runs (`ours/tmp_cross_runs.py`): e.g. v3_ours_s1 read two scripts written by
+v3_base_s1; v3_ours_s1 and hint_ours_s0 read candidate lists from older runs. No information leaked: every
+run draws a secret random seed and gene IDs are a seeded permutation, so another run's IDs name different
+genes (the files read were code or ID lists). For future runs: give each run a private TMPDIR or clear
+agent-written /tmp files between runs, and add /tmp to the audit.
