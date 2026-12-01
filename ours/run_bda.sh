@@ -42,7 +42,12 @@ fi
 "$ROOT/bio/.venv/bin/python" -I "$ROOT/bio/evaluator.py" --rounds "$R" --batch "$B" --anonymize \
   --features "${FEATURES:-screens}" --secret-seed --history "$HISTORY" --report-every "$REPORT_EVERY" $([ "$REPEAT_COST" = 1 ] && echo --repeat-cost) --hypothesis-every "$HYPOTHESIS_EVERY" $([ "$HYP_FRESH" = 1 ] && echo --hypothesis-fresh) --hypothesis-denom "$HYP_DENOM" $([ "$HYP_DEDUP" = 1 ] && echo --hypothesis-dedup) --reserve "$RESERVE" --round-token-hashes "$HASHES" --port 0 --out "$EVAL" \
   > "$HERE/evals/$NAME.server.log" 2>&1 &
-EVPID=$!; trap 'kill $EVPID 2>/dev/null' EXIT
+EVPID=$!
+# /tmp is shared across runs and the sandbox lets agents write there: record what was there before, give the run its
+# own TMPDIR, and afterwards move every /tmp entry this run's trace names into ours/tmp_leftovers/NAME (tmp_quarantine.py).
+ls -1A /private/tmp > "$HERE/evals/$NAME.tmp_before.txt"
+export TMPDIR="/private/tmp/bda-$NAME"; mkdir -p "$TMPDIR"
+trap 'kill $EVPID 2>/dev/null; python3 -I "$HERE/tmp_quarantine.py" --run "$NAME" >> "$HERE/evals/$NAME.server.log" 2>&1; mkdir -p "$HERE/tmp_leftovers"; mv "$TMPDIR" "$HERE/tmp_leftovers/$NAME.TMPDIR" 2>/dev/null' EXIT
 for _ in $(seq 120); do [ -s "$EVAL/port" ] && break; sleep 1; done
 [ -s "$EVAL/port" ] || { echo "evaluator did not start"; cat "$HERE/evals/$NAME.server.log"; exit 1; }
 cat > "$HERE/mcp/$NAME.json" <<JSON

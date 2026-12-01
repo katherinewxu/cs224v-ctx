@@ -5,6 +5,8 @@
 - Tool calls: counted by tool (MCP calls to the bda server vs. shell commands).
 - Context: input tokens of every model request and every compaction, from the Codex session log
   (harness/codex_home/sessions), which both harnesses (codex, codex-shipped) write.
+- /tmp: every /tmp/<name> the agent names is listed (tmp_paths); names already in /tmp when the run started
+  (evals/<task>.tmp_before.txt, written by run_bda.sh since Dec 1) are flagged, since another run may have written them.
 - Isolation: every shell command and code-mode (JS) snippet is flagged if it mentions a path outside the workspace or names
   project files (screen data, evaluator code, eval logs). macOS's sandbox lets the agent read the
   whole disk, so this is detection, not prevention; check every flag by hand.
@@ -19,10 +21,12 @@ SUSPECT = re.compile(r"cs224v-ctx(?!/ours/runs/[^/\s]+/workspace)|feasibility|bi
                      r"env\.py|evaluator|bda_mcp|/evals/|/mcp/|seed_|\.ours|\.\./|~/|\$HOME|/Users/(?!\S*/workspace)|"
                      r"\bps\b|pgrep|/proc/|lsof|sysctl", re.I)
 
+TMPNAME = re.compile(r"(?:/private)?/tmp/([A-Za-z0-9_.\-]+)")
+
 
 def main(run: Path) -> dict:
     ws = str(run / "workspace")
-    tools, flags = Counter(), []
+    tools, flags, tmp = Counter(), [], set()
     for a in sorted(run.glob("trace/*/call_*/action.json")):
         act = json.loads(a.read_text())
         name = act.get("tool") or "?"
@@ -30,15 +34,22 @@ def main(run: Path) -> dict:
             cmd = act.get("arguments", {}).get("cmd")
             text = " ".join(cmd) if isinstance(cmd, list) else str(cmd)
             tools["shell"] += 1
+            tmp |= set(TMPNAME.findall(text))
             if SUSPECT.search(text.replace(ws, "<workspace>")):
                 flags.append({"call": str(a.parent.relative_to(run)), "cmd": text[:400]})
         elif name == "exec":  # code mode: JS that calls tools (and could use fs/child_process)
             text = str(act.get("arguments", {}).get("input", ""))
             tools["js"] += 1
+            tmp |= set(TMPNAME.findall(text))
             if SUSPECT.search(text.replace(ws, "<workspace>")) or re.search(r"\brequire\(|\bimport\(|readFile|child_process", text):
                 flags.append({"call": str(a.parent.relative_to(run)), "js": text[:400]})
         else:
             tools[name] += 1
+
+    before = run.parent.parent / "evals" / (run.name.rsplit("-", 2)[0] + ".tmp_before.txt")
+    if before.exists():
+        pre = set(before.read_text().split())
+        flags += [{"tmp_preexisting": n} for n in sorted(tmp & pre) if not n.startswith("bda-")]
 
     # Context per model request and compaction events, from the Codex session log (both harnesses).
     tokens, compactions, window = [], [], None
@@ -62,7 +73,8 @@ def main(run: Path) -> dict:
            "harness": json.loads((run / "run.json").read_text()).get("harness", {}).get("name"),
            "tool_calls": dict(tools), "requests": len(tokens), "effective_context_window": window,
            "input_tokens_per_request": tokens, "max_input_tokens": max(tokens or [0]),
-           "compactions": compactions, "isolation_flags": flags}
+           "compactions": compactions, "tmp_paths": sorted(tmp), "tmp_before_checked": before.exists(),
+           "isolation_flags": flags}
     (run / "audit.json").write_text(json.dumps(out, indent=1))
     return out
 

@@ -128,7 +128,7 @@ bullets(2, [
 ], 0.2);
 
 // ---------------------------------------------------------------- references
-s.addText("[1] Y. Roohani et al. BioDiscoveryAgent: An AI agent for designing genetic perturbation experiments. 2024.   [2] A. Tsherniak et al. Defining a cancer dependency map. Cell, 2017.   Both arms use gpt-6.1-terra.",
+s.addText("[1] Y. Roohani et al. BioDiscoveryAgent: An AI agent for designing genetic perturbation experiments. ICLR, 2025.   [2] A. Tsherniak et al. Defining a cancer dependency map. Cell, 2017.   Both arms use gpt-6.1-terra.",
   { x: M, y: H - 0.7, w: W - 2 * M, h: 0.45, fontFace: SANS, fontSize: 16, color: MUTED, margin: 0, isTextBox: true });
 
 for (let c = 0; c < 3; c++) if (cursor[c] > BOTTOM + 0.01) console.error(`column ${c} overflows: ends at ${cursor[c].toFixed(2)} in (limit ${BOTTOM})`);

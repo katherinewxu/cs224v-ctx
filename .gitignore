@@ -28,3 +28,4 @@ ours/mcp/
 ours/model_info/
 ours/*.log
 ours/seed_empty/
+ours/tmp_leftovers/

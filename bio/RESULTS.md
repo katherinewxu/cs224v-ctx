@@ -898,3 +898,19 @@ v3_base_s1; v3_ours_s1 and hint_ours_s0 read candidate lists from older runs. No
 run draws a secret random seed and gene IDs are a seeded permutation, so another run's IDs name different
 genes (the files read were code or ID lists). For future runs: give each run a private TMPDIR or clear
 agent-written /tmp files between runs, and add /tmp to the audit.
+
+## /tmp gap closed; how many seeds the hits question needs (Dec 1, no model calls)
+
+**/tmp.** `ours/tmp_quarantine.py` moves every /tmp entry that some run's trace names (`/tmp/<name>`, user-owned)
+into `ours/tmp_leftovers/<label>/`; unrelated /tmp files are never touched. Ran it once for all past runs (51 entries
+moved to `tmp_leftovers/pre-2026-12-01`). `run_bda.sh` now (1) saves a listing of /tmp to
+`evals/<name>.tmp_before.txt`, (2) gives the run its own `TMPDIR`, and (3) on exit quarantines that run's /tmp files.
+`audit_trace.py` now reports `tmp_paths` and flags any named /tmp entry that existed before the run started
+(`tmp_preexisting`). Flag counts for the seed-1 runs are unchanged (6 / 0). Gene IDs are re-permuted per run, so the
+earlier cross-run reads leaked nothing; this keeps future runs clean.
+
+**Power** (`ours/power_hits.py`; 5 unpaired runs per arm): 205.2 vs 195.6 hits, +9.6 (+4.9%), SD 10.7 / 11.6,
+Cohen's d 0.86. 95% CI of the difference: [-7.1, +26.3] (t) / [-2.8, +21.6] (bootstrap). With 5 runs per arm we had
+about 34% power to detect the observed effect. 80% power (one-sided 0.05) needs about 17 runs per arm if the true
+effect is 10 hits, 62 for 5 hits, 4 for 20 hits. So: the data rule out a large hit gain (> ~26), but cannot
+distinguish +10 from 0; at ~29% weekly quota per pair, settling it is out of reach this quarter.
