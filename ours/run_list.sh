@@ -13,6 +13,6 @@ for spec in "$@"; do
   u=$(weekly); echo "$(date) weekly quota ${u}%"
   python3 -c "import sys; sys.exit(0 if float('$u') <= $MAX else 1)" || { echo "STOP: weekly quota ${u}% > ${MAX}%"; exit 2; }
   env ${extra:+$(echo "$extra" | tr , ' ')} "$HERE/run_bda.sh" "$name" "$harness" "$CW" "$R" "$B" "$WALL" > "$HERE/$name.log" 2>&1
-  echo "$(date) $name exit $?"
+  rc=$?; echo "$(date) $name exit $rc"
 done
 echo "$(date) list done; weekly $(weekly)%"
