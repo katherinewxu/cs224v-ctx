@@ -914,3 +914,66 @@ Cohen's d 0.86. 95% CI of the difference: [-7.1, +26.3] (t) / [-2.8, +21.6] (boo
 about 34% power to detect the observed effect. 80% power (one-sided 0.05) needs about 17 runs per arm if the true
 effect is 10 hits, 62 for 5 hits, 4 for 20 hits. So: the data rule out a large hit gain (> ~26), but cannot
 distinguish +10 from 0; at ~29% weekly quota per pair, settling it is out of reach this quarter.
+
+## Dec 1 night: seed 2 plain Codex done; other runs hit a provider outage; trace folder is readable (Dec 2)
+
+- **v3_base_s2** completed: 188 hits, hypothesis 0.0275, 1,007 requests, 134 compactions. Audit: 4 flags, all
+  `ls ../trace` / `ls trace/` (its own run folder); /tmp: only its own `bda44ids.json` (quarantined).
+- **v3_ours_s2** (stopped at round 45), **hint_base_s1**, **hint_ours_s1**, **nf_base_cw64k_s0** all ended with
+  "Selected model is at capacity" from 23:29 PST (provider side). Partial outputs moved to `ours/failed_capacity_dec1/`
+  so the reruns keep the canonical names. `run_list.sh` now retries capacity failures; `ours/run_rerun_dec2.sh` reruns them.
+  The night used about 12% of weekly quota (1% -> 13%).
+- **Design caveat found:** the harness writes the run's own trace (every past tool call and its output, including
+  each round's end_round results) into `workspace/trace/` for *both* arms. So results are not strictly "shown once":
+  any agent can re-read them from disk. The prototype does this constantly (about 480-520 reads of
+  `trace/step_*/call_*/observation*.json` per run); plain Codex lists the folder in some runs but almost never reads it
+  (0-6 possible reads per run). Access is equal across arms, so the comparison is fair, but it changes what the
+  prototype's "memory" is (largely re-reading the harness's saved raw outputs) and it means the no-files plain Codex
+  could have recovered its tested set without writing anything; it did not. To raise with Yucheng before the paper.
+
+## Dec 2 reruns, audited Dec 6: one of four finished
+
+- **v3_ours_s2** died at round 66 (DNS error) and **hint_base_s1** at round 20 (connection failed): partial, not used.
+  The laptop rebooted at 21:52 on Dec 2, so **nf_base_cw64k_s0** never started.
+- **hint_ours_s1** played all 100 rounds: 198 hits, 0 repeats, 242 min, 0 isolation flags, no /tmp names that existed
+  before the run. The reboot came before its last hypothesis, so its score, 0.061, is over 9 checkpoints, not 10 (0.055
+  if the missing one counts as 0). All 177 module members were right-sign hits; own-data neighbour grouping scores 0.047.
+- **This weakens two poster claims.** "The hint lowered scores" held for seed 0 (0.025 / 0.028) but not here: 0.061 is
+  above both unhinted prototype runs (0.048, 0.033). "The own-data reference beats the agents" is not true of this run.
+- **v3_base_s2** (Dec 1) also had 213 repeats and a 0.63 recall-probe score, and 20 of its 91 bad module members had no score in its
+  files (71 did; `ours/diagnose_modules_dec6.json`). So "every wrong member's score was in the files" holds for v3 seeds
+  0-1 in both arms, not for this run.
+- `run_list.sh` now also retries network failures (`ours/failure_kind.py`) and waits until the machine is online. Each try
+  takes the first unused name (NAME, NAME_r2, ...). Remaining runs: `ours/run_rerun_dec6.sh`. Analysis scripts that list
+  `v3_ours_s2` or `hint_base_s1` must use the `_r2` names. The harness cannot resume, so a retry starts from round 1.
+
+## Dec 6 reruns: prototype seed 2 done, six runs per arm; matched no-LLM reference; demo (Dec 6)
+
+- **v3_ours_s2_r2** completed: 197 hits, 5 repeats, recall probe 1.0, hypothesis 0.0375, 1,978 requests, 282 compactions,
+  25.8M input tokens, 231 min, 0 isolation flags. Modules (`ours/diagnose_modules_v3_s2_dec6.json`): 196 members, 114 right-sign
+  hits, 82 bad, all 82 with the correct score in its files (58 were new genes known to be non-hits); own-data
+  neighbour grouping scores 0.120.
+- **Hits, six runs per arm** (`ours/power_hits.py`, updated): 203.8 vs 194.3, +9.5 (+4.9%), SD 10.1 / 10.8, d 0.91, 95% CI
+  [-4.0, +23.0] (t, df 10); exact permutation p = 0.15 two-sided, 0.076 one-sided. Power at the observed effect 0.43; 80% needs
+  about 16 per arm. Hits per tested gene: 1,223/19,070 (6.4%) vs 1,166/18,491 (6.3%). Mean repeats 6.8 vs 109.5.
+  Mean cost 23.4M vs 11.9M input tokens, 211 vs 100 min. Replaces the five-run numbers above.
+- **The 213-repeat run (v3_base_s2)** follows the same mechanism as hyp_base_s0/s2: no results file until round 22 (earlier
+  results only in the JS store), then one file per round and no backfill; 190 of 213 repeats are genes first tested in rounds 1-21.
+- **Matched no-LLM reference.** The 221-hit `nbr` heuristic had no held-out genes. With 15% held out, as in the main runs, the same
+  rule finds [228, 202, 200, 192, 189], mean 202.2 (`bio/hypothesis_baselines.py`, last line). So the agents are level with
+  it, not below it; the poster's 221 line was not a like-for-like comparison. The paper now uses 202.
+- `demo.py` and a new `README.md`: free demo on the real evaluator with a scripted agent. Earlier README is in
+  `notes/README_run_kit_nov.md`. Paper figures now come from `notes/paper/make_figs.py`.
+
+## Last two reruns: 64K no-files run and Codex hint seed 1 (finished Dec 6, audited Dec 7)
+
+- **nf_base_cw64k_s0** (plain Codex, no files, 64K window): 210 hits, 607 repeats, recall probe 1.0, 487 requests, 4 compactions
+  (after rounds 20, 44, 62, 84), 13.8M input tokens, 23 min, 0 isolation flags, 0 workspace files. Repeats per ten rounds:
+  0, 4, 17, 51, 41, 64, 53, 43, 153, 181, so 4 before the first compaction and 603 after. At 16K: 811 and 1,167 repeats with 39 and
+  187 compactions. If repeats cost a slot: 190 hits (180 and 176 at 16K). Fewer repeats than at 16K, but forgetting did not
+  go away; one run only, so no estimate of the window effect.
+- **hint_base_s1_r2** (plain Codex, strategy hint): 191 hits, 39 repeats, recall probe 0.97, hypothesis 0.050, 1,051 requests,
+  135 compactions, 12.8M input tokens, 106 min. One isolation flag, a false positive (a JS variable named `ps`). All 218 module
+  members were right-sign hits; own-data neighbour grouping scores 0.045 (`ours/diagnose_modules_hint_s1_dec7.json`).
+- **Hint overall** (2 seeds per arm): prototype 0.025, 0.061 (mean 0.043); plain Codex 0.028, 0.050 (mean 0.039). Unhinted means
+  are 0.040 and 0.039. Every member is correct with the hint, but scores do not move consistently.
