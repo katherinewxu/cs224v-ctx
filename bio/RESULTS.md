@@ -977,3 +977,11 @@ distinguish +10 from 0; at ~29% weekly quota per pair, settling it is out of rea
   members were right-sign hits; own-data neighbour grouping scores 0.045 (`ours/diagnose_modules_hint_s1_dec7.json`).
 - **Hint overall** (2 seeds per arm): prototype 0.025, 0.061 (mean 0.043); plain Codex 0.028, 0.050 (mean 0.039). Unhinted means
   are 0.040 and 0.039. Every member is correct with the hint, but scores do not move consistently.
+
+## Paper number check (Dec 8, no model calls)
+
+Every number in `notes/paper/main.tex` was checked against this log, `ours/compare_*.json`, `ours/diagnose_modules_*.json` and
+`ours/power_hits.py`. None was wrong; six wordings were tightened (compaction rate, request counts, grader-figure caption,
+order of the two early-saving runs, hint vs own-data). The v1 `dup5` (copied module) score in the grader figure, 0.098,
+was not logged before: `bio/hypothesis_baselines.py --rounds 100 --batch 32` gives 0.098 (seeds 0.300, 0.000, 0.025, 0.025,
+0.138); the v1 and v2 rows of the figure reproduce exactly.

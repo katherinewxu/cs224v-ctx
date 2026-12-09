@@ -6,6 +6,9 @@ An agent runs a simulated CRISPR screen for 100 rounds with a 16K-token context 
 every round or two. Proposing a gene it already tested is a *repeat*, which shows exactly what it forgot. We compare two
 harnesses around the same model: a research prototype with structured external memory, and plain Codex.
 
+**Paper:** [notes/paper/main.pdf](notes/paper/main.pdf) (source `notes/paper/main.tex`, ACL style; build with
+`cd notes/paper && tectonic main.tex`). Run-by-run numbers are logged in [bio/RESULTS.md](bio/RESULTS.md).
+
 ## Demo (free, about a minute to set up)
 
 Needs Python 3.10 or newer. No API key, model calls or prototype access.
@@ -100,3 +103,6 @@ in order, watches the weekly quota and retries network and capacity failures.
 bio/.venv/bin/python -m pytest -q bio/test_env.py bio/test_checkpoint.py bio/test_compaction.py bio/test_evaluator.py
 bio/.venv/bin/python -m pytest -q audit/test_audit.py
 ```
+
+`bio/test_runtime_policy_offline.py` checks the isolation guard used for agent runs. It needs Python 3.11 or newer
+(`tomllib`) and macOS `sandbox-exec`, so run it from a normal terminal, not from inside another sandbox.

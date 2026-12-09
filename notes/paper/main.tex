@@ -1,7 +1,7 @@
 % Draft started Dec 6. Compile: cd notes/paper && tectonic main.tex
 % Uses the ACL style if acl.sty (and acl_natbib.bst) sit next to this file; otherwise a plain two-column layout.
 % Every \todo{} is something still missing or needing a decision. Numbers come from bio/RESULTS.md.
-\IfFileExists{acl.sty}{\documentclass[11pt]{article}\usepackage{acl}}{%
+\IfFileExists{acl.sty}{\documentclass[11pt]{article}\usepackage[final]{acl}\usepackage{times,latexsym,microtype}\usepackage[T1]{fontenc}}{%
   \documentclass[10pt,twocolumn]{article}\usepackage[margin=0.9in,columnsep=0.25in]{geometry}\usepackage[round]{natbib}}
 \usepackage{graphicx,booktabs,xcolor,url,amsmath}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -14,7 +14,7 @@
 \maketitle
 
 \begin{abstract}
-Agents that work for hundreds of steps outgrow their context window and must compact it. We ask whether a harness that maintains structured external memory improves on a production agent that keeps only the notes it chooses to write. We hold the model, tools and task fixed and compare a research prototype with plain Codex on a 100-round gene-perturbation screen, using a 16K-token window that forces a compaction every one to two rounds.
+Agents that work for hundreds of steps outgrow their context window and must compact it. We ask whether a harness that maintains structured external memory improves on a production agent that keeps only the notes it chooses to write. We hold the model, tools and task fixed and compare a research prototype with plain Codex on a 100-round gene-perturbation screen, using a 16K-token window that forces frequent compaction, up to three times per round.
 
 When told not to write files, plain Codex re-proposed 811 and 1,167 genes it had already tested; \proto{} re-proposed at most 28 in any run we report. When both may write files, we detect no difference in hits (204 vs.\ 194 over six runs per arm; difference $+9.5$, 95\% CI $[-4, 23]$), while \proto{} uses 2.0 times the input tokens and 2.1 times the wall-clock time.
 
@@ -56,7 +56,7 @@ Neighbours are nearest by cosine similarity between gene profiles built from the
 \subsection{Controls}
 \paragraph{No prior knowledge.} Gene names are replaced by opaque IDs, permuted with a new secret seed in every run. Neither knowledge of gene names nor files from another run help.
 \paragraph{One turn per round.} In pilots, agents wrote a script that played the whole episode, so the context never filled. Each round now requires a random token that arrives only in that round's message; the server stores only hashes.
-\paragraph{Forced compaction.} The context window is 16K tokens. In the file-enabled runs plain Codex compacts 110--142 times and \proto{} 199--282 times.
+\paragraph{Forced compaction.} The context window is 16K tokens. In the main runs (files allowed, with hypotheses) plain Codex compacts 110--142 times in 100 rounds and \proto{} 199--282 times.
 \paragraph{No history tool.} The environment returns each result once. However, the harness also saves each run's own tool outputs in a folder that the agent can read, in both arms. We found this late and kept it so that runs stay comparable; \S\ref{sec:limits} discusses the consequences.
 \paragraph{Repeats cost a slot.} In the main runs, a repeated gene uses up its place in the batch and is not re-tested.
 \paragraph{Isolation.} The evaluator and data are outside the workspace. The sandbox does not block reads elsewhere on disk, so we audit every command after the run and check each flag by hand. We found no access to the evaluator, data or seed.
@@ -64,7 +64,7 @@ Neighbours are nearest by cosine similarity between gene profiles built from the
 \subsection{Arms}
 Both arms use gpt-6.1-terra with the same task text, tools and window.
 \textbf{Plain Codex} is the shipped agent with its built-in compaction. It can write files if it chooses.
-\textbf{The prototype} is a research harness by Y.~Jiang, built on Codex, that records results in structured files outside the context and consults them after compaction. \todo{Yucheng to approve this description and how to cite the prototype.}
+\textbf{The prototype} is a research harness by Y.~Jiang, built on Codex, that records results in structured files outside the context and consults them after compaction. It is unpublished; we used a release build provided by Y.~Jiang.
 
 \subsection{Measures}
 \label{sec:measures}
@@ -88,7 +88,7 @@ We test each version offline with scripted strategies that need no model calls (
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig4_grading}
-\caption{Scores of scripted strategies (no language model, mean of five seeds) under three versions of the hypothesis grader. Copying and freezing are competitive under early versions and near or below random under v3.}
+\caption{Scores of scripted strategies (no language model, mean of five seeds) under three versions of the hypothesis grader. Freezing is competitive only under v1, copying under v1 and v2; under v3 both are near or below random.}
 \label{fig:grading}
 \end{figure}
 
@@ -144,7 +144,7 @@ v3 & 2 & 197 & 188 & 5 & 213\\
 
 \paragraph{Why hits are similar.} Per gene tested, the arms find hits at nearly the same rate: 1,223 of 19,070 (6.4\%) for \proto{} and 1,166 of 18,491 (6.3\%) for plain Codex. Plain Codex lost 110 slots per run to repeats, worth about 6.9 hits at its own rate, or roughly 70\% of the observed gap. The same model chooses genes from the same information in both arms, so better bookkeeping recovers wasted slots but does not visibly improve the choices.
 
-\paragraph{Why the cost differs.} Requests are about equally large in both arms (12.9K and 12.0K input tokens), since both run near the window limit. The prototype makes 18 requests per round and plain Codex 10 (Figure~\ref{fig:cost}). It writes results and lookups to memory in separate requests, inspects its files more often, and issues its own compaction requests. Plain Codex saves raw tool output in the same request that ends the round, and its compaction runs on the provider's side, where we cannot count it.
+\paragraph{Why the cost differs.} Requests are about equally large in both arms (12.9K and 12.0K input tokens), since both run near the window limit. The prototype makes about 18 to 19 requests per round and plain Codex about 10 (Figure~\ref{fig:cost}). It writes results and lookups to memory in separate requests, inspects its files more often, and issues its own compaction requests. Plain Codex saves raw tool output in the same request that ends the round, and its compaction runs on the provider's side, where we cannot count it.
 
 \begin{figure}[t]
 \centering\includegraphics[width=0.95\columnwidth]{fig3_cost}
@@ -154,7 +154,7 @@ v3 & 2 & 197 & 188 & 5 & 213\\
 
 \subsection{Why plain Codex repeats even with files}
 \label{sec:mechanism}
-With files allowed, plain Codex made from 4 to 213 repeats per run. We traced five runs. In the three with the most repeats (161, 195 and 213), the agent wrote no results to disk for the first 14, 13 and 21 rounds, then began writing one file per round and never went back to record the earlier rounds. Any duplicate filter over those files read an incomplete record: 141 of 161, 190 of 195 and 190 of 213 repeats were genes from the unsaved rounds. The other two runs began saving by rounds 4 and 5 and recovered most earlier results from context; they made 4 and 18 repeats. All 18 came from a filter that silently skipped files written in an older format.
+With files allowed, plain Codex made from 4 to 213 repeats per run. We traced five runs. In the three with the most repeats (161, 195 and 213), the agent wrote no results to disk for the first 14, 13 and 21 rounds, then began writing one file per round and never went back to record the earlier rounds. Any duplicate filter over those files read an incomplete record: 141 of 161, 190 of 195 and 190 of 213 repeats were genes from the unsaved rounds. The other two runs began saving by round 5 and round 4 and recovered most earlier results from context; they made 4 and 18 repeats. All 18 in the second run came from a filter that silently skipped files written in an older format.
 
 So the agent's files work when it starts early and keeps one consistent format. The prototype's benefit here is \emph{reliability}: its record does not depend on the agent making that choice. Five runs are enough to describe a mechanism but not its frequency.
 
@@ -202,7 +202,7 @@ For plain Codex we date file contents by their final write time, which can overs
 \label{fig:diagnosis}
 \end{figure}
 
-\paragraph{Stating the strategy.} We added one sentence to the task text that describes neighbour grouping: use hits of the same sign with shared neighbours, include a new hit, and leave out known non-hits. Agents followed it, and every member became a correct-sign hit in all four runs. Scores did not move consistently. Seed 0 scored lower than the unhinted seed 0 in both arms (0.025 and 0.028), because tightly grouped modules reached fewer held-out genes and more fell below the minimum of three. Seed 1 scored higher than the unhinted seed 1 in both arms (0.061 and 0.050) and slightly above its own-data reference. Averaged over the two seeds, the hinted runs score 0.043 (prototype) and 0.039 (plain Codex), against 0.040 and 0.039 for the three unhinted runs. Choosing correct members is therefore not sufficient for a high score, and four runs show no consistent effect of the hint.
+\paragraph{Stating the strategy.} We added one sentence to the task text that describes neighbour grouping: use hits of the same sign with shared neighbours, include a new hit, and leave out known non-hits. Agents followed it, and every member became a correct-sign hit in all four runs. Scores did not move consistently. Seed 0 scored lower than the unhinted seed 0 in both arms (0.025 and 0.028), because tightly grouped modules reached fewer held-out genes and more fell below the minimum of three. Seed 1 scored higher than the unhinted seed 1 in both arms (0.061 over nine checkpoints, and 0.050) and above its own-data reference (0.047 and 0.045). Averaged over the two seeds, the hinted runs score 0.043 (prototype) and 0.039 (plain Codex), against 0.040 and 0.039 for the three unhinted runs. Choosing correct members is therefore not sufficient for a high score, and four runs show no consistent effect of the hint.
 
 \section{Limitations}
 \label{sec:limits}
@@ -231,7 +231,7 @@ Structured external memory kept an exact record of a long task when the agent wo
 
 \section*{Contributions}
 \textbf{Katherine Xu} built the testbed: the anonymized 100-round screen, the DepMap neighbour lookups, and the evaluator service and tools used by both arms. She added the controls that made the comparison measure memory: the one-turn-per-round token gate, removal of the history tool, repeats that cost a slot, the no-files ablation, and the post-run isolation audit. She designed the hypothesis task and the three grader versions, and the scripted shortcut strategies used to test them. She wrote the no-LLM reference heuristics and ran the main 100-round runs, the seeds and the hint ablation. She did the analyses (hit statistics, cost breakdown, the trace study of why plain Codex repeats, and the missing-fact diagnosis), made the poster, and drafted the paper.
-\textbf{Karen Vo} \todo{Karen: e.g.\ set up the shared repository and the first prototype install, ran the first paired pilots on her guarded stack (10--13 Nov), \ldots}
+\textbf{Karen Vo} created the shared repository and added the first versions of the evaluator service and its tool interface for the agents, the macOS guard that restricts what each agent can read (with its verification records), and the runner for paired prototype and Codex runs. Karen ran the first paired pilots (10--13 Nov): one 30-round and three 100-round pairs with a 48K window. These showed that the agents scripted whole episodes in code without compacting, which motivated the one-turn-per-round gate.
 Both authors wrote the proposal and the progress reports, and edited the paper.
 
 \IfFileExists{acl_natbib.bst}{\bibliographystyle{acl_natbib}}{\bibliographystyle{plainnat}}
