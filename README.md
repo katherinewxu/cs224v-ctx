@@ -92,10 +92,10 @@ in order, watches the weekly quota and retries network and capacity failures.
 | `bio/evaluator.py`, `bio/eval_client.py` | Evaluator service: holds scores and the ID mapping, grades hypotheses, logs every request |
 | `bio/bda_mcp.py` | The same evaluator as MCP tools, used by the agent runs |
 | `bio/baselines.py`, `bio/hypothesis_baselines.py` | No-LLM reference heuristics and scripted grader tests |
-| `ours/` | Run launchers, trace audit, statistics and diagnosis scripts |
+| `ours/` | Run launchers, trace audit, statistics and diagnosis scripts. Current launchers: `run_bda.sh` (one run), `run_list.sh` (several, with retries), `run_v3_s0.sh` (settings of the final runs). The dated `run_*.sh` and `smoke_*.sh` scripts are the exact commands of earlier batches, kept because `bio/RESULTS.md` cites them |
 | `bio/llm_agent.py`, `audit/` | Earlier experiments with our own context policies (weeks 2-5) |
 | `feasibility/data/biodiscoveryagent/` | Published screens and prompts from BioDiscoveryAgent (see its LICENSE) |
-| `notes/paper/`, `notes/poster/` | Paper and poster sources |
+| `notes/` | Paper, poster and design notes; see [notes/README.md](notes/README.md). The paper supersedes the poster where they differ |
 
 ## Tests (no model calls)
 

@@ -17,7 +17,7 @@ are in `bio/RESULTS.md`.
 | `feasibility/data/biodiscoveryagent/datasets/` | Published BDA screens (IFNG, IL2, ...) and task prompts, from the BDA repo (see its LICENSE) |
 | `bio/runs/` | Week-4 Opus runs (logs + every call) and baseline results, for comparison |
 | `data/depmap/` | Empty: DepMap goes here (step 4) |
-| `notes/report_draft.md` | Report draft: methods and related work |
+| `notes/archive/report_draft.md` | Report draft: methods and related work |
 
 Keep the folder layout as is: the code finds the data by relative path.
 
@@ -80,7 +80,7 @@ bio/.venv/bin/python -I bio/baselines.py --screens IFNG --policies random prior 
 2. If it does: summary and retrieval at 100x32 on that same model.
 3. Codex with the context-policies library from Yucheng's group, once it arrives (not wired in yet).
 
-Local integration review and revised priorities: [notes/week3_integration_review.md](notes/week3_integration_review.md).
+Local integration review and revised priorities: [notes/archive/week3_integration_review.md](notes/archive/week3_integration_review.md).
 Evaluator API, smoke checks, and remaining prototype gates: [bio/EVALUATOR.md](bio/EVALUATOR.md).
 # cs224v-ctx
 
